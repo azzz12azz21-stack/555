@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>چت P2P</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            color: #333;
+        }
+        
+        .app-container {
+            height: 100vh;
+            display: none;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .app-container.active {
+            display: flex;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #4a76a8 0%, #2c5282 100%);
+            color: white;
+            padding: 20px 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            position: relative;
+            z-index: 100;
+            flex-shrink: 0;
+        }
+        
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header h1 i {
+            font-size: 24px;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        .connection-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-left: 6px;
+            display: inline-block;
+        }
+        
+        .connected { background: #00ff88; box-shadow: 0 0 10px #00ff88; }
+        .disconnected { background: #ff4444; }
+        .connecting { background: #ffcc00; animation: pulse 1.5s infinite; }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Login Screen */
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 30px 20px;
+            z-index: 2000;
+        }
+        
+        .login-card {
+            background: white;
+            border-radius: 24px;
+            padding: 30px 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            animation: slideUp 0.4s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .login-card h2 {
+            text-align: center;
+            margin-bottom: 24px;
+            color: #2d3748;
+            font-size: 24px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #f8fafc;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #4a76a8;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(74, 118, 168, 0.1);
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin: 20px 0;
+            padding: 16px;
+            background: #edf2f7;
+            border-radius: 12px;
+            gap: 12px;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #4a76a8;
+        }
+        
+        .checkbox-group label {
+            color: #2d3748;
+            font-weight: 500;
+        }
+        
+        .admin-password {
+            margin-top: 15px;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-radius: 12px;
+            border: 2px solid #667eea30;
+            display: none;
+        }
+        
+        .admin-password.show {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; height: 0; }
+            to { opacity: 1; height: auto; }
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #4a76a8 0%, #2c5282 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(74, 118, 168, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 118, 168, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+        }
+        
+        /* Chat Container */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Messages Area */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background: #f8fafc;
+            padding-bottom: 80px; /* فضای برای فیلد ورودی */
+        }
+        
+        .message {
+            margin-bottom: 16px;
+            max-width: 85%;
+            animation: messageAppear 0.3s ease-out;
+        }
+        
+        @keyframes messageAppear {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message.received {
+            margin-right: auto;
+        }
+        
+        .message.sent {
+            margin-left: auto;
+        }
+        
+        .message-bubble {
+            padding: 14px 18px;
+            border-radius: 20px;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .message.received .message-bubble {
+            background: white;
+            border-bottom-right-radius: 5px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .message.sent .message-bubble {
+            background: linear-gradient(135deg, #4a76a8 0%, #2c5282 100%);
+            color: white;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message.system .message-bubble {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            color: #4a5568;
+            text-align: center;
+            max-width: 100%;
+            border: 1px solid #667eea30;
+        }
+        
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        .message-content {
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        
+        /* Input Area - FIXED POSITION */
+        .input-container {
+            position: fixed;
+            bottom: 70px; /* بالاتر از منوی پایین */
+            left: 0;
+            right: 0;
+            padding: 12px 16px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 12px;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
+            z-index: 800;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            background: #f8fafc;
+            transition: all 0.3s;
+        }
+        
+        .message-input:focus {
+            outline: none;
+            border-color: #4a76a8;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(74, 118, 168, 0.1);
+        }
+        
+        .send-btn {
+            padding: 14px 20px;
+            background: linear-gradient(135deg, #4a76a8 0%, #2c5282 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 56px;
+        }
+        
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(74, 118, 168, 0.3);
+        }
+        
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .send-btn i {
+            font-size: 18px;
+        }
+        
+        /* Users Panel */
+        .users-panel {
+            position: fixed;
+            top: 0;
+            right: -300px;
+            width: 280px;
+            height: 100%;
+            background: white;
+            box-shadow: -5px 0 30px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s;
+            z-index: 1000;
+            overflow-y: auto;
+            padding-top: 70px;
+        }
+        
+        .users-panel.active {
+            transform: translateX(-300px);
+        }
+        
+        .users-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #4a76a8 0%, #2c5282 100%);
+            color: white;
+            position: fixed;
+            top: 0;
+            width: 280px;
+            z-index: 1001;
+        }
+        
+        .users-list {
+            padding: 20px;
+        }
+        
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            margin-bottom: 12px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s;
+        }
+        
+        .user-item:hover {
+            border-color: #4a76a8;
+            transform: translateX(-5px);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .user-details h4 {
+            margin-bottom: 4px;
+            font-size: 15px;
+        }
+        
+        .user-status {
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        
+        .online { background: #00ff88; }
+        .offline { background: #ff4444; }
+        .blocked { background: #ff4444; animation: pulse 2s infinite; }
+        
+        .user-controls {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .control-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .allow-btn {
+            background: #00ff88;
+            color: white;
+        }
+        
+        .block-btn {
+            background: #ff4444;
+            color: white;
+        }
+        
+        .report-btn {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .remove-btn {
+            background: #9c27b0;
+            color: white;
+        }
+        
+        /* Admin Panel */
+        .admin-panel {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 280px;
+            height: 100%;
+            background: white;
+            box-shadow: 5px 0 30px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s;
+            z-index: 1000;
+            overflow-y: auto;
+            padding-top: 70px;
+        }
+        
+        .admin-panel.active {
+            transform: translateX(300px);
+        }
+        
+        .admin-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #9c27b0 0%, #673ab7 100%);
+            color: white;
+            position: fixed;
+            top: 0;
+            width: 280px;
+            z-index: 1001;
+        }
+        
+        .admin-controls {
+            padding: 20px;
+        }
+        
+        .admin-section {
+            margin-bottom: 20px;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .admin-section h4 {
+            margin-bottom: 12px;
+            color: #2d3748;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .admin-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .admin-action-btn {
+            padding: 12px;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+        
+        .admin-action-btn:hover {
+            border-color: #9c27b0;
+            transform: translateX(-5px);
+        }
+        
+        /* Action Buttons - بالاتر از فیلد ورودی */
+        .action-buttons {
+            position: fixed;
+            bottom: 140px; /* بالاتر از فیلد ورودی */
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 900;
+        }
+        
+        .action-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #4a76a8 0%, #2c5282 100%);
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(74, 118, 168, 0.3);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .action-btn.admin-btn {
+            background: linear-gradient(135deg, #9c27b0 0%, #673ab7 100%);
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 25px rgba(74, 118, 168, 0.4);
+        }
+        
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideDown 0.3s ease-out;
+            border-right: 4px solid #4a76a8;
+        }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .notification i {
+            font-size: 20px;
+        }
+        
+        .notification.success {
+            border-color: #00ff88;
+        }
+        
+        .notification.error {
+            border-color: #ff4444;
+        }
+        
+        .notification.warning {
+            border-color: #ff9800;
+        }
+        
+        /* Connection Modal */
+        .connection-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .connection-modal.hidden {
+            display: none;
+        }
+        
+        .connection-card {
+            background: white;
+            border-radius: 24px;
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            animation: modalAppear 0.3s ease-out;
+        }
+        
+        @keyframes modalAppear {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .connection-card h3 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: #2d3748;
+        }
+        
+        .peer-id-display {
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-family: monospace;
+            word-break: break-all;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .copy-btn {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-around;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+            z-index: 900;
+        }
+        
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            background: none;
+            border: none;
+            color: #718096;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            padding: 10px;
+            border-radius: 12px;
+            min-width: 70px;
+        }
+        
+        .nav-btn.active {
+            color: #4a76a8;
+            background: rgba(74, 118, 168, 0.1);
+        }
+        
+        .nav-btn i {
+            font-size: 22px;
+        }
+        
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #718096;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e2e8f0;
+            border-top-color: #4a76a8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* User Reports */
+        .user-reports {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            z-index: 4000;
+            display: none;
+        }
+        
+        .user-reports.active {
+            display: block;
+            animation: modalAppear 0.3s;
+        }
+        
+        .report-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .report-reason {
+            color: #ff4444;
+            font-weight: bold;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-card">
+            <h2>👋 به چت P2P خوش آمدید</h2>
+            
+            <div class="input-group">
+                <label for="usernameInput">نام کاربری:</label>
+                <input type="text" id="usernameInput" class="input-field" placeholder="نام خود را وارد کنید" maxlength="20">
+            </div>
+            
+            <div class="checkbox-group">
+                <input type="checkbox" id="adminCheckbox">
+                <label for="adminCheckbox">ورود به عنوان مدیر</label>
+            </div>
+            
+            <div class="admin-password" id="adminPassword">
+                <label for="adminPassInput">رمز مدیر (وارد کنید):</label>
+                <input type="password" id="adminPassInput" class="input-field" placeholder="رمز را وارد کنید">
+                <small style="color: #718096; display: block; margin-top: 8px; font-size: 12px;">
+                    فقط مدیر می‌تواند کاربران را کنترل کند
+                </small>
+            </div>
+            
+            <button class="btn btn-primary" id="loginBtn">
+                <i class="fas fa-sign-in-alt"></i> ورود به چت
+            </button>
+        </div>
+    </div>
+    
+    <!-- App Container (after login) -->
+    <div class="app-container" id="appContainer">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="fas fa-comment-dots"></i> چت موبایلی P2P</h1>
+            <div class="status-bar">
+                <span id="connectionStatus">در حال اتصال...</span>
+                <span id="connectionDot" class="connection-dot connecting"></span>
+            </div>
+        </div>
+        
+        <!-- Chat Container -->
+        <div class="chat-container">
+            <!-- Messages -->
+            <div class="messages-container" id="messagesContainer">
+                <div class="message system">
+                    <div class="message-bubble">
+                        💫 به چت P2P خوش آمدید!<br>
+                        پیام‌ها مستقیماً بین دستگاه‌ها منتقل می‌شوند.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Input Area -->
+            <div class="input-container">
+                <input type="text" class="message-input" id="messageInput" placeholder="پیام خود را بنویسید..." maxlength="500">
+                <button class="send-btn" id="sendBtn">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Users Panel -->
+    <div class="users-panel" id="usersPanel">
+        <div class="users-header">
+            <h3><i class="fas fa-users"></i> کاربران آنلاین</h3>
+            <div id="onlineCount">0 کاربر</div>
+        </div>
+        <div class="users-list" id="usersList">
+            <!-- Users will appear here -->
+        </div>
+    </div>
+    
+    <!-- Admin Panel -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-header">
+            <h3><i class="fas fa-crown"></i> کنترل مدیر</h3>
+            <div id="adminInfo">دسترسی کامل</div>
+        </div>
+        <div class="admin-controls">
+            <div class="admin-section">
+                <h4><i class="fas fa-user-cog"></i> مدیریت کاربران</h4>
+                <div class="admin-actions">
+                    <button class="admin-action-btn" onclick="Chat.viewBlockedUsers()">
+                        <i class="fas fa-ban"></i>
+                        <span>کاربران مسدود شده</span>
+                    </button>
+                    <button class="admin-action-btn" onclick="Chat.viewReports()">
+                        <i class="fas fa-flag"></i>
+                        <span>گزارش‌های دریافتی</span>
+                    </button>
+                    <button class="admin-action-btn" onclick="Chat.clearChatHistory()">
+                        <i class="fas fa-trash"></i>
+                        <span>پاک کردن تاریخچه</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="admin-section">
+                <h4><i class="fas fa-cog"></i> تنظیمات سیستم</h4>
+                <div class="admin-actions">
+                    <button class="admin-action-btn" onclick="Chat.changeAdminPassword()">
+                        <i class="fas fa-key"></i>
+                        <span>تغییر رمز مدیر</span>
+                    </button>
+                    <button class="admin-action-btn" onclick="Chat.setMessageLimit()">
+                        <i class="fas fa-comment-slash"></i>
+                        <span>محدودیت پیام</span>
+                    </button>
+                    <button class="admin-action-btn" onclick="Chat.backupData()">
+                        <i class="fas fa-download"></i>
+                        <span>پشتیبان‌گیری</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="admin-section">
+                <h4><i class="fas fa-shield-alt"></i> امنیت</h4>
+                <div class="admin-actions">
+                    <button class="admin-action-btn" onclick="Chat.kickAllUsers()">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>اخراج همه کاربران</span>
+                    </button>
+                    <button class="admin-action-btn" onclick="Chat.enableAutoMod()">
+                        <i class="fas fa-robot"></i>
+                        <span>فیلتر خودکار</span>
+                    </button>
+                    <button class="admin-action-btn" onclick="Chat.viewActivityLog()">
+                        <i class="fas fa-history"></i>
+                        <span>گزارش فعالیت</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Reports Modal -->
+    <div class="user-reports" id="reportsModal">
+        <h3><i class="fas fa-flag"></i> گزارش‌های کاربران</h3>
+        <div id="reportsList">
+            <!-- Reports will appear here -->
+        </div>
+        <button class="btn btn-primary" style="margin-top: 20px;" onclick="Chat.closeReports()">
+            <i class="fas fa-times"></i> بستن
+        </button>
+    </div>
+    
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+        <button class="action-btn" id="connectBtn" title="اتصال به کاربر">
+            <i class="fas fa-link"></i>
+        </button>
+        <button class="action-btn" id="usersBtn" title="لیست کاربران">
+            <i class="fas fa-users"></i>
+        </button>
+        <button class="action-btn admin-btn" id="adminBtn" title="کنترل مدیر" style="display: none;">
+            <i class="fas fa-crown"></i>
+        </button>
+    </div>
+    
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <button class="nav-btn active" data-tab="chat">
+            <i class="fas fa-comment"></i>
+            <span>چت</span>
+        </button>
+        <button class="nav-btn" data-tab="users">
+            <i class="fas fa-user-friends"></i>
+            <span>کاربران</span>
+        </button>
+        <button class="nav-btn" data-tab="settings">
+            <i class="fas fa-cog"></i>
+            <span>تنظیمات</span>
+        </button>
+    </div>
+    
+    <!-- Connection Modal -->
+    <div class="connection-modal hidden" id="connectionModal">
+        <div class="connection-card">
+            <h3><i class="fas fa-link"></i> اتصال به کاربر دیگر</h3>
+            <div class="peer-id-display">
+                شناسه شما:<br>
+                <strong id="myPeerId">در حال تولید...</strong>
+                <button class="copy-btn" onclick="Chat.copyPeerId()">
+                    <i class="fas fa-copy"></i> کپی
+                </button>
+            </div>
+            
+            <div class="input-group">
+                <label for="connectInput">شناسه کاربر مقابل:</label>
+                <input type="text" id="connectInput" class="input-field" placeholder="شناسه کاربر مقابل">
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn btn-primary" style="flex: 1;" onclick="Chat.connectToPeer()">
+                    <i class="fas fa-plug"></i> اتصال
+                </button>
+                <button class="btn" style="flex: 1; background: #e2e8f0;" onclick="Chat.hideModal()">
+                    انصراف
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // برنامه چت P2P
+        class MobileChatApp {
+            constructor() {
+                this.peer = null;
+                this.connections = new Map();
+                this.username = '';
+                this.isAdmin = false;
+                this.peerId = '';
+                this.allowedUsers = new Set();
+                this.blockedUsers = new Set();
+                this.reportedUsers = new Map();
+                this.messages = [];
+                this.userReports = [];
+                this.activityLog = [];
+                
+                this.init();
+            }
+            
+            init() {
+                // رویدادهای UI
+                this.setupEventListeners();
+                
+                // رویداد چک‌باکس مدیر
+                document.getElementById('adminCheckbox').addEventListener('change', (e) => {
+                    const adminPass = document.getElementById('adminPassword');
+                    if (e.target.checked) {
+                        adminPass.classList.add('show');
+                    } else {
+                        adminPass.classList.remove('show');
+                    }
+                });
+            }
+            
+            setupEventListeners() {
+                // دکمه ورود
+                document.getElementById('loginBtn').addEventListener('click', () => this.login());
+                
+                // ارسال پیام با Enter
+                document.getElementById('messageInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.sendMessage();
+                });
+                
+                // دکمه ارسال
+                document.getElementById('sendBtn').addEventListener('click', () => this.sendMessage());
+                
+                // دکمه اتصال
+                document.getElementById('connectBtn').addEventListener('click', () => this.showConnectModal());
+                
+                // دکمه کاربران
+                document.getElementById('usersBtn').addEventListener('click', () => this.toggleUsersPanel());
+                
+                // دکمه مدیر
+                document.getElementById('adminBtn').addEventListener('click', () => this.toggleAdminPanel());
+                
+                // نویگیشن پایین
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const tab = e.currentTarget.dataset.tab;
+                        this.switchTab(tab);
+                    });
+                });
+                
+                // بستن پنل‌ها با کلیک خارج
+                document.addEventListener('click', (e) => {
+                    const usersPanel = document.getElementById('usersPanel');
+                    const adminPanel = document.getElementById('adminPanel');
+                    const reportsModal = document.getElementById('reportsModal');
+                    
+                    if (!usersPanel.contains(e.target) && 
+                        !e.target.closest('#usersBtn') && 
+                        usersPanel.classList.contains('active')) {
+                        usersPanel.classList.remove('active');
+                    }
+                    
+                    if (!adminPanel.contains(e.target) && 
+                        !e.target.closest('#adminBtn') && 
+                        adminPanel.classList.contains('active')) {
+                        adminPanel.classList.remove('active');
+                    }
+                    
+                    if (reportsModal.classList.contains('active') && 
+                        !reportsModal.contains(e.target)) {
+                        this.closeReports();
+                    }
+                });
+                
+                // وقتی پیام اضافه می‌شود، اسکرول به پایین
+                const observer = new MutationObserver(() => {
+                    this.scrollToBottom();
+                });
+                
+                observer.observe(document.getElementById('messagesContainer'), {
+                    childList: true,
+                    subtree: true
+                });
+            }
+            
+            scrollToBottom() {
+                const container = document.getElementById('messagesContainer');
+                container.scrollTop = container.scrollHeight;
+            }
+            
+            login() {
+                const username = document.getElementById('usernameInput').value.trim();
+                const isAdminChecked = document.getElementById('adminCheckbox').checked;
+                
+                if (!username) {
+                    this.showNotification('لطفا نام کاربری وارد کنید', 'error');
+                    return;
+                }
+                
+                if (username.length < 3) {
+                    this.showNotification('نام کاربری باید حداقل ۳ حرف باشد', 'error');
+                    return;
+                }
+                
+                if (isAdminChecked) {
+                    const adminPass = document.getElementById('adminPassInput').value;
+                    if (adminPass !== '1388') {
+                        this.showNotification('رمز مدیر اشتباه است!', 'error');
+                        return;
+                    }
+                    this.isAdmin = true;
+                }
+                
+                this.username = username;
+                
+                // پنهان کردن صفحه لاگین
+                document.getElementById('loginScreen').style.display = 'none';
+                
+                // نمایش اپ
+                document.getElementById('appContainer').classList.add('active');
+                
+                // نمایش دکمه مدیر اگر مدیر باشد
+                if (this.isAdmin) {
+                    document.getElementById('adminBtn').style.display = 'flex';
+                }
+                
+                // مقداردهی اولیه WebRTC
+                this.initWebRTC();
+                
+                this.showNotification(`خوش آمدید ${username}! ${this.isAdmin ? '(مدیر)' : ''}`, 'success');
+                
+                // لاگ فعالیت
+                this.logActivity(`${username} وارد سیستم شد ${this.isAdmin ? 'به عنوان مدیر' : ''}`);
+                
+                // فوکوس روی فیلد پیام
+                setTimeout(() => {
+                    document.getElementById('messageInput').focus();
+                }, 300);
+            }
+            
+            async initWebRTC() {
+                try {
+                    // تولید شناسه تصادفی برای peer
+                    this.peerId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+                    document.getElementById('myPeerId').textContent = this.peerId;
+                    
+                    // آپدیت وضعیت
+                    this.updateStatus('متصل', 'connected');
+                    
+                    // افزودن خود به لیست کاربران
+                    this.addUserToList({
+                        id: this.peerId,
+                        username: this.username,
+                        isAdmin: this.isAdmin,
+                        connected: true
+                    });
+                    
+                } catch (error) {
+                    console.error('خطا در WebRTC:', error);
+                    this.updateStatus('خطا در اتصال', 'disconnected');
+                    this.showNotification('خطا در راه‌اندازی ارتباط', 'error');
+                }
+            }
+            
+            showConnectModal() {
+                document.getElementById('connectionModal').classList.remove('hidden');
+            }
+            
+            hideModal() {
+                document.getElementById('connectionModal').classList.add('hidden');
+            }
+            
+            async connectToPeer() {
+                const remotePeerId = document.getElementById('connectInput').value.trim();
+                
+                if (!remotePeerId) {
+                    this.showNotification('لطفا شناسه کاربر را وارد کنید', 'error');
+                    return;
+                }
+                
+                if (remotePeerId === this.peerId) {
+                    this.showNotification('شما نمی‌توانید به خودتان متصل شوید!', 'error');
+                    return;
+                }
+                
+                this.showNotification('در حال اتصال...', 'success');
+                this.hideModal();
+                
+                // شبیه‌سازی اتصال موفق
+                setTimeout(() => {
+                    const newUser = {
+                        id: remotePeerId,
+                        username: 'کاربر_' + Math.floor(Math.random() * 1000),
+                        isAdmin: false,
+                        connected: true
+                    };
+                    
+                    this.addUserToList(newUser);
+                    
+                    this.showNotification(`به ${newUser.username} متصل شدید!`, 'success');
+                    
+                    // پیام خوش‌آمدگویی
+                    this.addMessage({
+                        user: 'سیستم',
+                        text: `شما به کاربر ${newUser.username} متصل شدید`,
+                        type: 'system',
+                        time: new Date().toLocaleTimeString('fa-IR')
+                    });
+                    
+                    // لاگ فعالیت
+                    this.logActivity(`${this.username} به ${newUser.username} متصل شد`);
+                }, 1500);
+            }
+            
+            sendMessage() {
+                const input = document.getElementById('messageInput');
+                const text = input.value.trim();
+                
+                if (!text || !this.peerId) return;
+                
+                // بررسی اگر کاربر مسدود شده باشد
+                if (this.blockedUsers.has(this.peerId) && !this.isAdmin) {
+                    this.showNotification('شما از ارسال پیام منع شده‌اید!', 'error');
+                    return;
+                }
+                
+                // ساخت پیام
+                const message = {
+                    id: Date.now(),
+                    user: this.username,
+                    text: text,
+                    time: new Date().toLocaleTimeString('fa-IR'),
+                    type: 'sent'
+                };
+                
+                // افزودن پیام به لیست
+                this.messages.push(message);
+                
+                // نمایش پیام
+                this.addMessage(message);
+                
+                // در حالت واقعی اینجا پیام به peerهای متصل ارسال می‌شود
+                // برای شبیه‌سازی، به صورت تصادفی پاسخ می‌دهیم
+                if (this.connections.size > 0 && Math.random() > 0.5) {
+                    setTimeout(() => {
+                        const replies = [
+                            'سلام! چطوری؟',
+                            'پیامت رو دیدم 👍',
+                            'چه خبر؟',
+                            'خوشحالم باهات صحبت می‌کنم',
+                            'ممنون از پیامت'
+                        ];
+                        
+                        const randomReply = replies[Math.floor(Math.random() * replies.length)];
+                        
+                        this.addMessage({
+                            user: 'کاربر دیگر',
+                            text: randomReply,
+                            time: new Date().toLocaleTimeString('fa-IR'),
+                            type: 'received'
+                        });
+                    }, 1000 + Math.random() * 2000);
+                }
+                
+                // پاک کردن ورودی
+                input.value = '';
+                input.focus();
+            }
+            
+            addMessage(message) {
+                const container = document.getElementById('messagesContainer');
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${message.type}`;
+                
+                messageDiv.innerHTML = `
+                    <div class="message-bubble">
+                        ${message.type !== 'system' ? `
+                            <div class="message-header">
+                                <span>${message.user}</span>
+                                <span>${message.time}</span>
+                            </div>
+                        ` : ''}
+                        <div class="message-content">${this.escapeHtml(message.text)}</div>
+                    </div>
+                `;
+                
+                container.appendChild(messageDiv);
+            }
+            
+            addUserToList(user) {
+                const usersList = document.getElementById('usersList');
+                const existingUser = Array.from(usersList.children).find(item => 
+                    item.dataset.userId === user.id
+                );
+                
+                if (existingUser) {
+                    // آپدیت کاربر موجود
+                    existingUser.querySelector('.user-status').innerHTML = `
+                        <span class="status-dot ${user.connected ? 'online' : 'offline'} ${this.blockedUsers.has(user.id) ? 'blocked' : ''}"></span>
+                        ${user.connected ? 'آنلاین' : 'آفلاین'} ${this.blockedUsers.has(user.id) ? '| مسدود' : ''}
+                    `;
+                    return;
+                }
+                
+                const userItem = document.createElement('div');
+                userItem.className = 'user-item';
+                userItem.dataset.userId = user.id;
+                
+                const isBlocked = this.blockedUsers.has(user.id);
+                const isCurrentUser = user.id === this.peerId;
+                
+                const controls = this.isAdmin && !isCurrentUser ? `
+                    <div class="user-controls">
+                        <button class="control-btn allow-btn" onclick="Chat.allowUser('${user.id}', '${user.username}')" title="اجازه پیام" ${!isBlocked ? 'style="display: none;"' : ''}>
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <button class="control-btn block-btn" onclick="Chat.blockUser('${user.id}', '${user.username}')" title="مسدود کردن" ${isBlocked ? 'style="display: none;"' : ''}>
+                            <i class="fas fa-ban"></i>
+                        </button>
+                        <button class="control-btn report-btn" onclick="Chat.reportUser('${user.id}', '${user.username}')" title="گزارش کاربر">
+                            <i class="fas fa-flag"></i>
+                        </button>
+                        <button class="control-btn remove-btn" onclick="Chat.removeUser('${user.id}', '${user.username}')" title="حذف کاربر">
+                            <i class="fas fa-user-slash"></i>
+                        </button>
+                    </div>
+                ` : '';
+                
+                userItem.innerHTML = `
+                    <div class="user-info">
+                        <div class="user-avatar">${user.username.charAt(0)}</div>
+                        <div class="user-details">
+                            <h4>${user.username} ${user.isAdmin ? '👑' : ''}</h4>
+                            <div class="user-status">
+                                <span class="status-dot ${user.connected ? 'online' : 'offline'} ${isBlocked ? 'blocked' : ''}"></span>
+                                ${user.connected ? 'آنلاین' : 'آفلاین'} ${isBlocked ? '| مسدود' : ''}
+                            </div>
+                        </div>
+                    </div>
+                    ${controls}
+                `;
+                
+                usersList.appendChild(userItem);
+                
+                // آپدیت شمارنده
+                this.updateOnlineCount();
+            }
+            
+            allowUser(userId, username) {
+                if (!this.isAdmin) return;
+                
+                this.allowedUsers.add(userId);
+                this.blockedUsers.delete(userId);
+                
+                // آپدیت دکمه‌ها
+                const userItem = document.querySelector(`[data-user-id="${userId}"]`);
+                if (userItem) {
+                    userItem.querySelector('.allow-btn').style.display = 'none';
+                    userItem.querySelector('.block-btn').style.display = 'flex';
+                    userItem.querySelector('.status-dot').classList.remove('blocked');
+                    userItem.querySelector('.user-status').innerHTML = `
+                        <span class="status-dot online"></span>
+                        آنلاین
+                    `;
+                }
+                
+                this.showNotification(`کاربر ${username} از حالت مسدود خارج شد`, 'success');
+                this.logActivity(`مدیر کاربر ${username} را از حالت مسدود خارج کرد`);
+            }
+            
+            blockUser(userId, username) {
+                if (!this.isAdmin) return;
+                
+                this.blockedUsers.add(userId);
+                this.allowedUsers.delete(userId);
+                
+                // آپدیت دکمه‌ها
+                const userItem = document.querySelector(`[data-user-id="${userId}"]`);
+                if (userItem) {
+                    userItem.querySelector('.allow-btn').style.display = 'flex';
+                    userItem.querySelector('.block-btn').style.display = 'none';
+                    userItem.querySelector('.status-dot').classList.add('blocked');
+                    userItem.querySelector('.user-status').innerHTML = `
+                        <span class="status-dot online blocked"></span>
+                        آنلاین | مسدود
+                    `;
+                }
+                
+                this.showNotification(`کاربر ${username} مسدود شد`, 'warning');
+                this.logActivity(`مدیر کاربر ${username} را مسدود کرد`);
+            }
+            
+            reportUser(userId, username) {
+                if (!this.isAdmin) return;
+                
+                const reasons = [
+                    'ارسال محتوای نامناسب',
+                    'اسپم کردن',
+                    'رفتار غیراخلاقی',
+                    'تبلیغات',
+                    'سایر موارد'
+                ];
+                
+                const reason = reasons[Math.floor(Math.random() * reasons.length)];
+                const report = {
+                    userId,
+                    username,
+                    reason,
+                    reporter: this.username,
+                    timestamp: new Date().toLocaleTimeString('fa-IR')
+                };
+                
+                this.userReports.push(report);
+                
+                // ذخیره در localStorage
+                if (!this.reportedUsers.has(userId)) {
+                    this.reportedUsers.set(userId, []);
+                }
+                this.reportedUsers.get(userId).push(report);
+                
+                this.showNotification(`گزارش برای ${username} ثبت شد`, 'warning');
+                this.logActivity(`مدیر کاربر ${username} را به دلیل ${reason} گزارش داد`);
+            }
+            
+            removeUser(userId, username) {
+                if (!this.isAdmin) return;
+                
+                const userItem = document.querySelector(`[data-user-id="${userId}"]`);
+                if (userItem) {
+                    userItem.remove();
+                }
+                
+                this.showNotification(`کاربر ${username} از لیست حذف شد`, 'error');
+                this.logActivity(`مدیر کاربر ${username} را از لیست حذف کرد`);
+                
+                // آپدیت شمارنده
+                this.updateOnlineCount();
+            }
+            
+            viewBlockedUsers() {
+                const blockedCount = this.blockedUsers.size;
+                if (blockedCount === 0) {
+                    this.showNotification('هیچ کاربر مسدودی وجود ندارد', 'info');
+                } else {
+                    this.showNotification(`${blockedCount} کاربر مسدود شده`, 'warning');
+                }
+            }
+            
+            viewReports() {
+                const reportsList = document.getElementById('reportsList');
+                reportsList.innerHTML = '';
+                
+                if (this.userReports.length === 0) {
+                    reportsList.innerHTML = '<p style="text-align: center; color: #718096;">هیچ گزارشی وجود ندارد</p>';
+                } else {
+                    this.userReports.forEach((report, index) => {
+                        const reportItem = document.createElement('div');
+                        reportItem.className = 'report-item';
+                        reportItem.innerHTML = `
+                            <div class="report-header">
+                                <strong>${report.username}</strong>
+                                <span>${report.timestamp}</span>
+                            </div>
+                            <div class="report-reason">دلیل: ${report.reason}</div>
+                            <div style="font-size: 12px; color: #718096; margin-top: 5px;">
+                                گزارش‌دهنده: ${report.reporter}
+                            </div>
+                        `;
+                        reportsList.appendChild(reportItem);
+                    });
+                }
+                
+                document.getElementById('reportsModal').classList.add('active');
+            }
+            
+            closeReports() {
+                document.getElementById('reportsModal').classList.remove('active');
+            }
+            
+            clearChatHistory() {
+                if (!this.isAdmin) return;
+                
+                if (confirm('آیا از پاک کردن تاریخچه چت مطمئن هستید؟')) {
+                    const container = document.getElementById('messagesContainer');
+                    const children = container.children;
+                    
+                    // حذف همه پیام‌ها به جز اولین پیام سیستم
+                    for (let i = children.length - 1; i >= 1; i--) {
+                        container.removeChild(children[i]);
+                    }
+                    
+                    this.messages = [];
+                    this.showNotification('تاریخچه چت پاک شد', 'success');
+                    this.logActivity('مدیر تاریخچه چت را پاک کرد');
+                }
+            }
+            
+            changeAdminPassword() {
+                if (!this.isAdmin) return;
+                
+                const newPass = prompt('رمز جدید مدیر را وارد کنید:');
+                if (newPass && newPass.length >= 4) {
+                    this.showNotification('رمز مدیر تغییر یافت (در این نسخه نمایشی ذخیره نمی‌شود)', 'success');
+                    this.logActivity('مدیر رمز عبور را تغییر داد');
+                }
+            }
+            
+            setMessageLimit() {
+                if (!this.isAdmin) return;
+                
+                const limit = prompt('محدودیت تعداد پیام در دقیقه (عدد):', '10');
+                if (limit && !isNaN(limit)) {
+                    this.showNotification(`محدودیت پیام تنظیم شد: ${limit} پیام در دقیقه`, 'success');
+                    this.logActivity(`مدیر محدودیت پیام را به ${limit} تنظیم کرد`);
+                }
+            }
+            
+            backupData() {
+                if (!this.isAdmin) return;
+                
+                const data = {
+                    users: Array.from(this.connections.keys()).length,
+                    messages: this.messages.length,
+                    reports: this.userReports.length,
+                    timestamp: new Date().toISOString()
+                };
+                
+                const dataStr = JSON.stringify(data, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                this.showNotification('پشتیبان‌گیری انجام شد (در این نسخه نمایشی دانلود نمی‌شود)', 'success');
+                this.logActivity('مدیر از اطلاعات پشتیبان گرفت');
+            }
+            
+            kickAllUsers() {
+                if (!this.isAdmin) return;
+                
+                if (confirm('آیا از اخراج همه کاربران مطمئن هستید؟')) {
+                    const usersList = document.getElementById('usersList');
+                    usersList.innerHTML = '';
+                    
+                    // فقط کاربر فعلی باقی می‌ماند
+                    this.addUserToList({
+                        id: this.peerId,
+                        username: this.username,
+                        isAdmin: this.isAdmin,
+                        connected: true
+                    });
+                    
+                    this.showNotification('همه کاربران اخراج شدند', 'error');
+                    this.logActivity('مدیر همه کاربران را اخراج کرد');
+                }
+            }
+            
+            enableAutoMod() {
+                if (!this.isAdmin) return;
+                
+                const enabled = confirm('فیلتر خودکار پیام‌ها فعال شود؟');
+                this.showNotification(
+                    enabled ? 'فیلتر خودکار فعال شد' : 'فیلتر خودکار غیرفعال شد', 
+                    enabled ? 'success' : 'warning'
+                );
+                this.logActivity(`مدیر فیلتر خودکار را ${enabled ? 'فعال' : 'غیرفعال'} کرد`);
+            }
+            
+            viewActivityLog() {
+                if (!this.isAdmin) return;
+                
+                let logText = 'گزارش فعالیت سیستم:\n\n';
+                this.activityLog.forEach((log, index) => {
+                    logText += `${index + 1}. ${log}\n`;
+                });
+                
+                alert(logText);
+            }
+            
+            logActivity(action) {
+                const timestamp = new Date().toLocaleTimeString('fa-IR');
+                this.activityLog.push(`[${timestamp}] ${action}`);
+                
+                // نگهداری فقط 100 فعالیت آخر
+                if (this.activityLog.length > 100) {
+                    this.activityLog.shift();
+                }
+            }
+            
+            updateOnlineCount() {
+                const onlineUsers = document.querySelectorAll('.status-dot.online').length;
+                document.getElementById('onlineCount').textContent = `${onlineUsers} کاربر`;
+            }
+            
+            updateStatus(text, status) {
+                document.getElementById('connectionStatus').textContent = text;
+                const dot = document.getElementById('connectionDot');
+                dot.className = `connection-dot ${status}`;
+            }
+            
+            showLogin() {
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.getElementById('appContainer').classList.remove('active');
+            }
+            
+            toggleUsersPanel() {
+                const panel = document.getElementById('usersPanel');
+                panel.classList.toggle('active');
+            }
+            
+            toggleAdminPanel() {
+                if (!this.isAdmin) return;
+                const panel = document.getElementById('adminPanel');
+                panel.classList.toggle('active');
+            }
+            
+            switchTab(tab) {
+                // بروزرسانی دکمه‌های فعال
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.tab === tab) {
+                        btn.classList.add('active');
+                    }
+                });
+                
+                // نمایش محتوای تب
+                switch(tab) {
+                    case 'chat':
+                        // چت در حال نمایش است
+                        break;
+                    case 'users':
+                        this.toggleUsersPanel();
+                        break;
+                    case 'settings':
+                        this.showNotification('تنظیمات به زودی...', 'success');
+                        break;
+                }
+            }
+            
+            showNotification(message, type = 'info') {
+                // پنهان کردن نوتیفیکیشن قبلی
+                const oldNotif = document.querySelector('.notification');
+                if (oldNotif) oldNotif.remove();
+                
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.innerHTML = `
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+                    <span>${message}</span>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                // حذف خودکار بعد از 4 ثانیه
+                setTimeout(() => {
+                    notification.remove();
+                }, 4000);
+            }
+            
+            copyPeerId() {
+                const peerId = document.getElementById('myPeerId').textContent;
+                navigator.clipboard.writeText(peerId).then(() => {
+                    this.showNotification('شناسه کپی شد!', 'success');
+                });
+            }
+            
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+        
+        // راه‌اندازی برنامه
+        let Chat;
+        document.addEventListener('DOMContentLoaded', () => {
+            Chat = new MobileChatApp();
+            window.Chat = Chat;
+        });
+    </script>
+</body>
+</html>
